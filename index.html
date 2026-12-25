@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Fruit Cutter</title>
+  <!-- Official Poki HTML5 SDK v2 -->
+  <script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top In-Game HUD -->
+    <header id="hud" class="hidden" aria-label="Game HUD">
+      <div class="hud-left">
+        <div class="score-block">
+          <div class="score-icon" aria-hidden="true">🍉</div>
+          <div class="score-texts">
+            <span id="hud-score" class="hud-score">0</span>
+            <span id="hud-best" class="hud-best">BEST: 0</span>
+          </div>
+        </div>
+        <div id="powerup-banners" class="powerup-banners"></div>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-timer-wrap" class="timer-pill hidden">
+          <span class="timer-icon">⏱</span>
+          <span id="hud-timer">1:00</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="star-pill" title="Juice Stars">
+          <span class="star-icon">⭐</span>
+          <span id="hud-stars">0</span>
+        </div>
+        <div id="hud-lives" class="lives-wrap" aria-label="Lives remaining">
+          <span class="life-x" data-index="0">✖</span>
+          <span class="life-x" data-index="1">✖</span>
+          <span class="life-x" data-index="2">✖</span>
+        </div>
+        <button id="btn-mute-hud" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause Game" aria-label="Pause Game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Home Menu Top Bar (No in-game Fullscreen button per Poki QA bar guidelines) -->
+    <div id="menu-topbar" class="menu-topbar">
+      <div class="star-pill menu-stars" id="btn-open-shop-top" title="Open Dojo Armory">
+        <span class="star-icon">⭐</span>
+        <span id="menu-stars-count">0</span>
+        <span class="shop-plus">+</span>
+      </div>
+      <div class="menu-top-actions">
+        <button id="btn-mute-menu" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </div>
+
+    <!-- Home Menu Bottom Quick Mode Bar -->
+    <div id="menu-footer" class="menu-footer">
+      <span class="slice-hint">✨ Swipe across any spinning fruit to start — or tap below ✨</span>
+      <div class="quick-mode-btns">
+        <button class="quick-pill pill-classic" data-mode="classic">🍉 Classic</button>
+        <button class="quick-pill pill-arcade" data-mode="arcade">🍌 Arcade</button>
+        <button class="quick-pill pill-zen" data-mode="zen">🍎 Zen</button>
+        <button class="quick-pill pill-shop" data-mode="shop">⚔️ Dojo Shop</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="wood-panel pause-panel">
+        <h2 id="pause-title" class="panel-title">PAUSED</h2>
+        <p id="pause-mode-label" class="panel-subtitle">Classic Mode</p>
+        <div class="panel-actions vertical">
+          <button id="btn-resume" class="dojo-btn btn-green">▶ Resume Slicing</button>
+          <button id="btn-restart-pause" class="dojo-btn btn-gold">↻ Restart Round</button>
+          <button id="btn-shop-pause" class="dojo-btn btn-purple">⚔️ Blades &amp; Dojo</button>
+          <button id="btn-quit" class="dojo-btn btn-red">🏠 Main Dojo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="modal-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+      <div class="wood-panel gameover-panel">
+        <div id="new-best-badge" class="new-best-badge hidden">🏆 NEW HIGH SCORE!</div>
+        <h2 id="gameover-title" class="panel-title">ROUND COMPLETE</h2>
+        <p id="gameover-subtitle" class="panel-subtitle">Classic Dojo</p>
+
+        <div class="stats-grid">
+          <div class="stat-card main-stat">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="go-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">BEST SCORE</span>
+            <span id="go-best" class="stat-value gold">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">MAX COMBO</span>
+            <span id="go-combo" class="stat-value">0x</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">STARS EARNED</span>
+            <span id="go-stars" class="stat-value gold">+0 ⭐</span>
+          </div>
+        </div>
+
+        <div id="revive-offer" class="revive-box hidden">
+          <button id="btn-revive" class="dojo-btn btn-reward pulse-glow">
+            🎬 Second Chance! (<span id="revive-desc">+1 Life &amp; Clear Bombs</span>)
+          </button>
+        </div>
+
+        <div class="panel-actions">
+          <button id="btn-retry" class="dojo-btn btn-green">↻ Play Again</button>
+          <button id="btn-go-shop" class="dojo-btn btn-purple">⚔️ Armory</button>
+          <button id="btn-go-menu" class="dojo-btn btn-wood">🏠 Dojo Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dojo Shop (Blades & Backgrounds) -->
+    <div id="modal-shop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+      <div class="wood-panel shop-panel">
+        <div class="shop-header">
+          <div>
+            <h2 id="shop-title" class="panel-title">DOJO ARMORY</h2>
+            <p class="panel-subtitle">Customize your Katana Trail &amp; Dojo Wall</p>
+          </div>
+          <div class="shop-header-right">
+            <div class="star-pill">
+              <span class="star-icon">⭐</span>
+              <span id="shop-stars-count">0</span>
+            </div>
+            <button id="btn-reward-stars" class="reward-mini-btn" title="Watch a short ad for +150 Stars">
+              🎬 +150 ⭐
+            </button>
+            <button id="btn-close-shop" class="icon-btn close-btn" aria-label="Close Shop">✕</button>
+          </div>
+        </div>
+
+        <div class="shop-tabs">
+          <button id="tab-blades" class="shop-tab active" data-tab="blades">⚔️ Katana Blades</button>
+          <button id="tab-dojos" class="shop-tab" data-tab="dojos">🏯 Dojo Walls</button>
+        </div>
+
+        <div id="shop-grid" class="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./js/poki-adapter.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/assets.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>
